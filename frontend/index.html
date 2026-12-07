@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Management — Academic Registry</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="page-header">
+      <div class="header-copy">
+        <p class="eyebrow">Academic Registry</p>
+        <h1>Student Management</h1>
+        <p class="subtitle">Maintain student records, academic departments, and enrollment years.</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="add-student-btn" class="btn btn-primary">
+          <span aria-hidden="true">+</span> Add Student
+        </button>
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="Summary statistics">
+      <article class="stat-card">
+        <span class="stat-label">Total Students</span>
+        <strong id="total-students" class="stat-value">0</strong>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Departments</span>
+        <strong id="total-departments" class="stat-value">0</strong>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Showing</span>
+        <strong id="showing-students" class="stat-value">0</strong>
+      </article>
+    </section>
+
+    <div id="feedback-banner" class="feedback-banner hidden" role="status" aria-live="polite">
+      <span id="feedback-message"></span>
+      <button type="button" id="feedback-close" class="feedback-close" aria-label="Dismiss notification">&times;</button>
+    </div>
+
+    <section class="directory-card" aria-label="Student directory">
+      <div class="toolbar">
+        <div class="search-wrapper">
+          <label for="search-input" class="sr-only">Search students</label>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Search by name, email, or department..."
+            autocomplete="off"
+          />
+          <button type="button" id="clear-search-btn" class="clear-search-btn hidden" aria-label="Clear search">
+            Clear
+          </button>
+        </div>
+        <button type="button" id="refresh-btn" class="btn btn-secondary">
+          Refresh
+        </button>
+      </div>
+
+      <div id="loading-state" class="state-box hidden">
+        <p class="state-title">Loading student records...</p>
+      </div>
+
+      <div id="error-state" class="state-box state-error hidden">
+        <p class="state-title">Unable to load students</p>
+        <p id="error-state-text" class="state-description"></p>
+        <button type="button" id="retry-btn" class="btn btn-secondary">Try Again</button>
+      </div>
+
+      <div id="empty-state" class="state-box hidden">
+        <p class="state-title">No students registered yet</p>
+        <p class="state-description">Add your first student record to start building the academic directory.</p>
+        <button type="button" id="empty-add-btn" class="btn btn-primary">Add Student</button>
+      </div>
+
+      <div id="no-results-state" class="state-box hidden">
+        <p class="state-title">No matching students found</p>
+        <p class="state-description">No records matched your search for <strong id="no-results-query"></strong>.</p>
+        <button type="button" id="reset-search-btn" class="btn btn-secondary">Clear Search</button>
+      </div>
+
+      <div id="table-wrapper" class="table-wrapper hidden">
+        <table class="students-table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Age</th>
+              <th>Department</th>
+              <th>Year</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Add / Edit Student Modal -->
+  <div id="student-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">Add Student</h2>
+        <button type="button" id="modal-close-btn" class="icon-btn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="student-form" novalidate>
+        <div id="form-error" class="form-error hidden" role="alert"></div>
+
+        <div class="form-group">
+          <label for="student-name">Full Name</label>
+          <input type="text" id="student-name" name="name" placeholder="e.g. Elena Rostova" required />
+        </div>
+
+        <div class="form-group">
+          <label for="student-email">Email Address</label>
+          <input type="email" id="student-email" name="email" placeholder="e.g. elena@university.edu" required />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="student-age">Age</label>
+            <input type="number" id="student-age" name="age" min="1" step="1" placeholder="e.g. 20" required />
+          </div>
+
+          <div class="form-group">
+            <label for="student-year">Year</label>
+            <select id="student-year" name="year" required>
+              <option value="">Select year</option>
+              <option value="1">Year 1</option>
+              <option value="2">Year 2</option>
+              <option value="3">Year 3</option>
+              <option value="4">Year 4</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="student-department">Department</label>
+          <input type="text" id="student-department" name="department" placeholder="e.g. Computer Science" required />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="modal-cancel-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="modal-submit-btn" class="btn btn-primary">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="delete-modal-title">Delete Student</h2>
+        <button type="button" id="delete-close-btn" class="icon-btn" aria-label="Close confirmation">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>Are you sure you want to remove <strong id="delete-student-name"></strong> from the directory? This action cannot be undone.</p>
+        <div id="delete-error" class="form-error hidden" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="delete-cancel-btn" class="btn btn-secondary">Cancel</button>
+        <button type="button" id="delete-confirm-btn" class="btn btn-danger">Delete Student</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
